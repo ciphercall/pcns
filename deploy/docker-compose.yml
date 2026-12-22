@@ -17,6 +17,8 @@ services:
       PCNS_AUTO_PROVISION: ${PCNS_AUTO_PROVISION:-true}
       QUEUE_CONNECTION: database
       LOG_CHANNEL: stderr
+      REVERB_URL: http://${FLEET_SLUG:-pcns}-reverb:8080
+      PCNS_REVERB_UPSTREAM: ${FLEET_SLUG:-pcns}-reverb:8080
     ports:
       - "127.0.0.1:${WEB_PORT:-8115}:8000"
     depends_on:
@@ -35,6 +37,7 @@ services:
       RUN_MIGRATIONS: "false"
       QUEUE_CONNECTION: database
       LOG_CHANNEL: stderr
+      REVERB_URL: http://${FLEET_SLUG:-pcns}-reverb:8080
     command: ["php", "artisan", "queue:work", "--queue=critical,notifications", "--sleep=1", "--tries=3"]
     depends_on:
       - api
@@ -52,6 +55,7 @@ services:
       RUN_MIGRATIONS: "false"
       QUEUE_CONNECTION: database
       LOG_CHANNEL: stderr
+      REVERB_URL: http://${FLEET_SLUG:-pcns}-reverb:8080
     command: ["php", "artisan", "schedule:work"]
     depends_on:
       - api
@@ -70,7 +74,9 @@ services:
       LOG_CHANNEL: stderr
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
     networks:
-      - fleet-net
+      fleet-net:
+        aliases:
+          - ${FLEET_SLUG:-pcns}-reverb
 
 networks:
   fleet-net:
