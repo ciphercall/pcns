@@ -1,0 +1,58 @@
+# PCNS Hub — fleet override (labels, pinned image tag, resource caps, log caps).
+# Merged by the fleet provisioner on top of deploy/docker-compose.yml.
+services:
+  api:
+    image: pcns/app:${FLEET_IMAGE_TAG:-latest}
+    labels:
+      fleet.managed: "true"
+      fleet.slug: "${FLEET_SLUG:-pcns}"
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  worker:
+    image: pcns/app:${FLEET_IMAGE_TAG:-latest}
+    labels:
+      fleet.managed: "true"
+      fleet.slug: "${FLEET_SLUG:-pcns}"
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  scheduler:
+    image: pcns/app:${FLEET_IMAGE_TAG:-latest}
+    labels:
+      fleet.managed: "true"
+      fleet.slug: "${FLEET_SLUG:-pcns}"
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  reverb:
+    image: pcns/app:${FLEET_IMAGE_TAG:-latest}
+    labels:
+      fleet.managed: "true"
+      fleet.slug: "${FLEET_SLUG:-pcns}"
+    mem_limit: 256m
+    cpus: 0.25
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

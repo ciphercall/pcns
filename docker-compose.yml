@@ -1,0 +1,96 @@
+# Local single-instance PCNS Hub stack.
+#   cp .env.example .env   # set DB_* and APP_KEY (php artisan key:generate)
+#   docker compose up -d --build
+# API:    http://127.0.0.1:${PCNS_PORT:-8001}/api/v1
+# Health: http://127.0.0.1:${PCNS_PORT:-8001}/up
+# Reverb: ws://127.0.0.1:${PCNS_PORT:-8001}/app/... is proxied by the api container
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-pcns_transport}
+      POSTGRES_USER: ${DB_USERNAME:-pcns}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-pcns}
+    volumes:
+      - pcns-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-pcns} -d ${DB_DATABASE:-pcns_transport}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pcns/app:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      RUN_MIGRATIONS: "true"
+      PCNS_AUTO_PROVISION: ${PCNS_AUTO_PROVISION:-true}
+      QUEUE_CONNECTION: database
+      LOG_CHANNEL: stderr
+    ports:
+      - "127.0.0.1:${PCNS_PORT:-8001}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      reverb:
+        condition: service_started
+
+  worker:
+    image: pcns/app:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      RUN_MIGRATIONS: "false"
+      QUEUE_CONNECTION: database
+      LOG_CHANNEL: stderr
+    command: ["php", "artisan", "queue:work", "--queue=critical,notifications", "--sleep=1", "--tries=3"]
+    depends_on:
+      api:
+        condition: service_started
+      db:
+        condition: service_healthy
+
+  scheduler:
+    image: pcns/app:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      RUN_MIGRATIONS: "false"
+      QUEUE_CONNECTION: database
+      LOG_CHANNEL: stderr
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      api:
+        condition: service_started
+      db:
+        condition: service_healthy
+
+  reverb:
+    image: pcns/app:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      RUN_MIGRATIONS: "false"
+      LOG_CHANNEL: stderr
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    depends_on:
+      api:
+        condition: service_started
+      db:
+        condition: service_healthy
+
+volumes:
+  pcns-db:

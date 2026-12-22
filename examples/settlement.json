@@ -1,0 +1,17 @@
+{
+    "event_id": "7b93b481-cc8a-4d88-95ac-b0c1d1d12509",
+    "application": "transport",
+    "event_type": "transport.trip.settlement_pending",
+    "schema_version": 1,
+    "occurred_at": "2026-12-21T06:30:00Z",
+    "company_ref": "3",
+    "actor_ref": "12",
+    "record": {"type": "trip_settlement", "id": "4521"},
+    "notification": {
+        "priority": "high",
+        "title": {"bn": "ট্রিপ সেটেলমেন্ট পেন্ডিং", "en": "Trip settlement pending"},
+        "body": {"bn": "ট্রিপ #4521-এর সেটেলমেন্ট পর্যালোচনার অপেক্ষায়।", "en": "Settlement for trip #4521 awaits review."}
+    },
+    "recipients": [{"user_id": "53"}, {"user_id": "61"}],
+    "link": {"route_key": "transport.trip_settlement.view", "record_id": "4521"}
+}
