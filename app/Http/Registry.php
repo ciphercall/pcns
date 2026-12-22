@@ -56,11 +56,11 @@ class Registry
         abort_unless($client->code === $app, 403);
         abort_unless($r->isJson(), 415);
         $key = preg_quote($app, '/');
-        $routeKey = ['required', 'distinct', 'string', 'max:160', 'regex:/^'.$key.'\.[a-z0-9_.-]+$/D'];
+        $routeKey = ['required', 'string', 'max:160', 'regex:/^'.$key.'\.[a-z0-9_.-]+$/D'];
         $v = validator($r->json()->all(), [
             'routes' => 'sometimes|array|list|max:200',
             'routes.*' => 'array:route_key,url_pattern,label,active',
-            'routes.*.route_key' => $routeKey,
+            'routes.*.route_key' => array_merge(['distinct'], $routeKey),
             'routes.*.label' => 'required|string|max:150',
             'routes.*.active' => 'sometimes|boolean',
             'routes.*.url_pattern' => [

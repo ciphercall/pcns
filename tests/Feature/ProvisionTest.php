@@ -128,6 +128,13 @@ class ProvisionTest extends TestCase
                     'route_key' => 'transport.trip.approval.view',
                     'default_priority' => 'high',
                 ],
+                [
+                    'event_key' => 'transport.trip.approval_granted',
+                    'schema_version' => 1,
+                    'record_type' => 'trip',
+                    'route_key' => 'transport.trip.approval.view',
+                    'default_priority' => 'normal',
+                ],
             ],
         ];
 
@@ -138,12 +145,13 @@ class ProvisionTest extends TestCase
         $this->callSigned('PUT', $path, $schema)
             ->assertOk()
             ->assertJsonPath('data.routes', 1)
-            ->assertJsonPath('data.event_types', 1);
+            ->assertJsonPath('data.event_types', 2);
         $this->assertDatabaseHas('application_routes', ['route_key' => 'transport.trip.approval.view']);
         $this->assertDatabaseHas('application_event_types', ['event_key' => 'transport.trip.approval_requested']);
+        $this->assertDatabaseHas('application_event_types', ['event_key' => 'transport.trip.approval_granted']);
 
         $this->callSigned('PUT', $path, $schema)->assertOk();
-        $this->assertDatabaseCount('application_event_types', 3);
+        $this->assertDatabaseCount('application_event_types', 4);
 
         $conflict = $schema;
         $conflict['event_types'][0]['record_type'] = 'other';
