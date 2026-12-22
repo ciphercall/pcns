@@ -112,8 +112,9 @@ escalate_minutes, conditions_json, channels, enabled, version, changed_by), `pcn
 payload, status, attempts, next_attempt_at, locked_until, lease, sent_at, last_error).
 
 Permissions seeded idempotently with no role grants: `notification.manage` plus
-`<module>.<action>.notify` for every event in the catalog (transport keeps its existing 8 names,
-including `trip.cancelled.notify`).
+`<module>.<action>.notify` for every event in the catalog (Transport defines 10 event permissions,
+including `trip.cancelled.notify` and `trip.settlement_completed.notify`; SCM 9, Sales 10, HRM 6,
+Attendance 2).
 
 ### Deep-link resolve flow
 

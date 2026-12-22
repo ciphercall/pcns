@@ -44,10 +44,10 @@ Each project must use its own isolated hub database/port/Reverb app:
 | Project | Hub port | Reverb port | Hub DB | App code (office / demo) |
 |---|---|---|---|---|
 | Transport | 8001 | 8080 | `pcns_transport` | `transport` |
-| SCM | 8011 | 8091 | `pcns_scm` / `pcns_scm_demo` | `scm` / `scm_demo` |
-| Sales | 8012 | 8092 | `pcns_sales` / `pcns_sales_demo` | `sales` / `sales_demo` |
-| HRM | 8013 | 8093 | `pcns_hrm` / `pcns_hrm_demo` | `hrm` / `hrm_demo` |
-| Attendance | 8014 | 8094 | `pcns_attendance` / `pcns_attendance_demo` | `attendance` / `attendance_demo` |
+| SCM | 8011 | 8091 | `pcns_scm` | `scm` / `scm_demo` |
+| Sales | 8012 | 8092 | `pcns_sales` | `sales` / `sales_demo` |
+| HRM | 8013 | 8093 | `pcns_hrm` | `hrm` / `hrm_demo` |
+| Attendance | 8014 | 8094 | `pcns_attendance` | `attendance` / `attendance_demo` |
 
 ## Provisioning an application
 

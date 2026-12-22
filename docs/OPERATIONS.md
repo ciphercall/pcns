@@ -18,44 +18,60 @@ Each active demo (`scm`, `sales`, `hrm`, `attendance`) gets its own hub fleet pr
 - Registry entry `on-demand-gatekeeper/config/projects/pcns-<slug>.json`:
   - `slug: pcns-<slug>`, `hostnames: ["pcns-<slug>.ciphercall.dev"]`, route `upstreamPort` from
     8100–8199 (e.g. 8115–8118), `readyUrl: http://127.0.0.1:<port>/up`.
-  - `repo: { "path": "pcns", "branch": "main", "manage": false }`.
+  - `repo: { "path": "pcns-<slug>", "branch": "main", "manage": false }` — each hub entry has its own
+    clone of `ciphercall/pcns` at `/opt/github/pcns-<slug>` so every instance renders its own
+    `deploy/.env` without clobbering the others.
   - `compose: { "file": "deploy/docker-compose.yml", "envFile": "deploy/.env",
     "fleetOverride": "deploy/docker-compose.fleet.yml", "projectName": "pcns-<slug>",
     "service": "api", "cwd": "deploy" }`.
   - `build: { "strategy": "on-first-provision", "images": ["pcns/app"], "gitShaArg": "GIT_SHA",
     "imagePrefix": "pcns" }`.
-  - `env.manage: true`, `template: "deploy/.env.example"`, `generated: ["APP_KEY"]`, overrides:
+  - `env.manage: true`, `template: "deploy/.env.example"`,
+    `generated: ["APP_KEY", "REVERB_APP_SECRET"]`,
+    `secretRefs: { "PCNS_SECRET": "pcns_<slug>_secret" }`, overrides (public identifiers only):
     `APP_URL=https://pcns-<slug>.ciphercall.dev`, `WEB_PORT=<port>`,
     `REVERB_HOST=pcns-<slug>.ciphercall.dev`, `REVERB_PORT=443`, `REVERB_SCHEME=https`,
-    `REVERB_ALLOWED_ORIGINS=https://<slug>.ciphercall.dev`,
+    `REVERB_URL=http://reverb:8080`, `REVERB_ALLOWED_ORIGINS=https://<slug>.ciphercall.dev`,
     `PCNS_APP_CODE=<app>_demo`, `PCNS_APP_NAME`, `PCNS_BASE_URL=https://<slug>.ciphercall.dev`,
-    `PCNS_ALLOWED_ORIGINS=https://<slug>.ciphercall.dev`, `PCNS_KEY_ID`, `PCNS_SECRET`,
-    `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `PCNS_AUTO_PROVISION=true`.
+    `PCNS_ALLOWED_ORIGINS=https://<slug>.ciphercall.dev`, `PCNS_KEY_ID` (a public UUID),
+    `REVERB_APP_ID`, `REVERB_APP_KEY` (public), `PCNS_AUTO_PROVISION=true`, plus
+    `BROADCAST_CONNECTION=reverb`, `QUEUE_CONNECTION=database`, `CACHE_STORE=file`,
+    `SESSION_DRIVER=array`.
   - `database: { "mode": "shared", "engine": "postgres17", "name": "pcns_<slug>",
     "user": "pcns_<slug>", "migrate": "php artisan migrate --force", "seedMode": "never",
     "service": "api" }`.
   - `health: { "url": "http://127.0.0.1:<port>/up", "expectStatus": 200 }`,
     `resources: { "memoryMb": 1024, "cpus": 1.0 }`, `idleTimeoutMs: 7200000`.
-- The **same** `PCNS_KEY_ID`/`PCNS_SECRET` and `REVERB_APP_KEY` must be set in the app entry's env
-  overrides as `PCNS_KEY_ID`, `PCNS_SECRET`, `PCNS_REVERB_KEY`; `PCNS_URL=https://pcns-<slug>.ciphercall.dev`,
-  `PCNS_REVERB_URL=wss://pcns-<slug>.ciphercall.dev`.
-- The app's frontend image must be built with `VITE_PCNS_ENABLED=true`.
+- The hub and app entries must use the same `PCNS_KEY_ID`, `PCNS_SECRET` (via the same
+  `secretRefs` name) and `PCNS_REVERB_KEY` (= hub `REVERB_APP_KEY`). The app entry overrides:
+  `PCNS_ENABLED=true`, `PCNS_SANDBOX=false`, `PCNS_APP_CODE=<app>_demo`,
+  `PCNS_URL=https://pcns-<slug>.ciphercall.dev`,
+  `PCNS_REVERB_URL=wss://pcns-<slug>.ciphercall.dev`, `PCNS_REVERB_KEY`, `PCNS_KEY_ID`,
+  `PCNS_FRONTEND_ORIGIN=https://<slug>.ciphercall.dev`, plus `secretRefs` for `PCNS_SECRET`.
+- The app's frontend image must be built with `VITE_PCNS_ENABLED=true` (the updated `deploy/Dockerfile`
+  defaults it to `true` for SCM, Sales and HRM; Attendance reads `config('pcns.enabled')` server-side).
 - Registry changes: `npm run validate:registry` → commit/push `on-demand-gatekeeper` main → on the
-  VPS pull and `POST /_fleet/reload` (admin token header).
+  VPS pull and restart the gatekeeper (source/config is mounted; `docker restart fleet-gatekeeper-gatekeeper-1`),
+  or `POST /_fleet/reload` for registry-only changes.
 
-**Secret handling:** the hub's `deploy/.env` is rendered by the fleet provisioner; `APP_KEY` is in
-`env.generated`. `PCNS_KEY_ID`/`PCNS_SECRET`/`REVERB_APP_*` are stored as overrides in the private
-gatekeeper registry because they must match between the hub entry and the app entry — never copy them
-into public repositories or logs.
+**Secret handling:** the hub's `deploy/.env` is rendered by the fleet provisioner. `APP_KEY` and
+`REVERB_APP_SECRET` come from `env.generated` (per-entry secret files); `PCNS_SECRET` comes from
+`env.secretRefs` (a shared secret file `/opt/fleet/secrets/pcns_<slug>_secret`, 0600, generated once and
+referenced by both the hub entry and the app entry). All values placed in public `overrides` are
+non-secret identifiers (app code, key id UUID, Reverb app id/key, URLs, origins). Never commit secrets
+or copy generated values into public repositories/logs.
 
 ### Office deployments
 
-Office deploy packages include a `pcns/` copy of this repository and a `docker-compose.pcns.yml`
-overlay (services `pcns-api`, `pcns-worker`, `pcns-scheduler`, `pcns-reverb`, plus a dedicated
-PostgreSQL database/service as needed). The project app connects over the compose network
-(`PCNS_URL=http://pcns-api:8000`); the browser WebSocket URL points at the hub's published port or
-proxied path (`PCNS_REVERB_URL`). Project entrypoint/runbook runs `php artisan pcns:bootstrap` after
-migrating the project.
+Office deployment packages (SCM staging/transfer, Sales staging, HRM, ZKTeco) do **not** vendor a copy
+of this repository; their runbooks document running a standalone hub stack cloned from
+`https://github.com/ciphercall/pcns` next to the app (one per project, with its own port and PostgreSQL
+database) and setting the `PCNS_*` keys from each package's `.env` template. The app backend talks to
+`PCNS_URL` (use `http://host.docker.internal:<hub-port>` on Docker Desktop, or add
+`host.docker.internal:host-gateway` on Linux; `PCNS_ALLOW_HTTP=true` only for private-network HTTP);
+the browser connects to `PCNS_REVERB_URL` on the hub's published port (nginx inside the hub api
+container proxies `/app/*` to Reverb). After migrating the app, run `php artisan pcns:bootstrap` inside
+the app's api container.
 
 ## Update / redeploy procedure (VPS)
 
