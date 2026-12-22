@@ -63,5 +63,3 @@ services:
       RUN_MIGRATIONS: "false"
       LOG_CHANNEL: stderr
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
-    depends_on:
-      - api
