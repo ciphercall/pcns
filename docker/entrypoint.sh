@@ -3,6 +3,10 @@ set -e
 
 cd /var/www/html
 
+if [ -f /etc/nginx/nginx.conf.template ]; then
+    sed "s|__REVERB_UPSTREAM__|${PCNS_REVERB_UPSTREAM:-reverb:8080}|g" /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
+fi
+
 if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
     php artisan migrate --force
     if [ "${PCNS_AUTO_PROVISION:-false}" = "true" ] \
