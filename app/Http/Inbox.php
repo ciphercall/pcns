@@ -52,9 +52,15 @@ class Inbox
     {
         $q = $this->scope($r);
         $page = $q->orderByDesc('created_at')->orderByDesc('id')->cursorPaginate($r->integer('limit', 25));
+        $eventKeys = DB::table('notifications as n')
+            ->join('notification_events as ne', 'ne.id', '=', 'n.event_id')
+            ->join('application_event_types as et', 'et.id', '=', 'ne.event_type_id')
+            ->whereIn('n.id', collect($page->items())->pluck('id'))
+            ->pluck('et.event_key', 'n.id');
         foreach ($page as $row) {
             $row->title = json_decode($row->title);
             $row->body = json_decode($row->body);
+            $row->event_key = $eventKeys[$row->id] ?? null;
         }
 
         return ['data' => $page->items(), 'next_cursor' => $page->nextCursor()?->encode()];

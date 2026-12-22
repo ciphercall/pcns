@@ -3,6 +3,7 @@
 use App\Console\Commands\LinkTransport;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 // Exercise the real Hub HTTP kernel in an isolated process without sharing either project's database.
 if (PHP_SAPI !== 'cli' || getenv('APP_ENV') !== 'testing') {
