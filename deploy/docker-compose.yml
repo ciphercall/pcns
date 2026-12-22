@@ -21,6 +21,8 @@ services:
       - "127.0.0.1:${WEB_PORT:-8115}:8000"
     depends_on:
       - reverb
+    networks:
+      - fleet-net
 
   worker:
     image: pcns/app:${FLEET_IMAGE_TAG:-latest}
@@ -36,6 +38,8 @@ services:
     command: ["php", "artisan", "queue:work", "--queue=critical,notifications", "--sleep=1", "--tries=3"]
     depends_on:
       - api
+    networks:
+      - fleet-net
 
   scheduler:
     image: pcns/app:${FLEET_IMAGE_TAG:-latest}
@@ -51,6 +55,8 @@ services:
     command: ["php", "artisan", "schedule:work"]
     depends_on:
       - api
+    networks:
+      - fleet-net
 
   reverb:
     image: pcns/app:${FLEET_IMAGE_TAG:-latest}
@@ -63,3 +69,10 @@ services:
       RUN_MIGRATIONS: "false"
       LOG_CHANNEL: stderr
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    networks:
+      - fleet-net
+
+networks:
+  fleet-net:
+    name: fleet-net
+    external: true
